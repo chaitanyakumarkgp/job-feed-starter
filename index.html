@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fresher Jobs</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: #f5f5f5; color: #222; }
+  header { background: #1a73e8; color: #fff; padding: 1rem; text-align: center; }
+  header h1 { font-size: 1.4rem; }
+  .controls { display: flex; flex-wrap: wrap; gap: .5rem; padding: .75rem 1rem; background: #fff; border-bottom: 1px solid #ddd; }
+  .controls input, .controls select { flex: 1 1 140px; padding: .5rem .75rem; border: 1px solid #ccc; border-radius: 6px; font-size: .95rem; }
+  #count { padding: .5rem 1rem; font-size: .85rem; color: #555; }
+  .list { padding: .5rem 1rem 2rem; display: flex; flex-direction: column; gap: .75rem; }
+  .card { background: #fff; border-radius: 10px; padding: 1rem; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .card h2 { font-size: 1rem; margin-bottom: .25rem; }
+  .card .meta { font-size: .82rem; color: #666; display: flex; flex-wrap: wrap; gap: .4rem; }
+  .tag { background: #e8f0fe; color: #1a73e8; border-radius: 4px; padding: .1rem .45rem; font-size: .78rem; }
+  .card a { display: inline-block; margin-top: .6rem; font-size: .85rem; color: #1a73e8; text-decoration: none; }
+  #empty { text-align: center; padding: 2rem; color: #888; display: none; }
+</style>
+</head>
+<body>
+<header><h1>🎓 Fresher Jobs</h1></header>
+<div class="controls">
+  <input id="search" type="search" placeholder="Search role…" oninput="render()">
+  <select id="city" onchange="render()"><option value="">All cities</option></select>
+</div>
+<div id="count"></div>
+<div class="list" id="list"></div>
+<p id="empty">No jobs found.</p>
+
+<script>
+let ALL = [];
+
+function normalize(city) {
+  const aliases = {bangalore:"Bengaluru", gurgaon:"Gurugram", delhi:"New Delhi", "navi mumbai":"Mumbai"};
+  const c = city.trim();
+  return aliases[c.toLowerCase()] || c.replace(/\b\w/g, l => l.toUpperCase());
+}
+
+function minYears(exp) {
+  const e = exp.toLowerCase();
+  if (/fresher|intern/.test(e)) return 0;
+  const nums = e.match(/\d+/g);
+  return nums ? parseInt(nums[0]) : null;
+}
+
+function isFresher(job) {
+  const y = minYears(job.experience);
+  return y !== null && y <= 1;
+}
+
+function dedupe(jobs) {
+  const seen = new Set(), out = [];
+  for (const j of jobs) {
+    const k = [j.company, j.title, j.city].map(s => s.toLowerCase()).join('|');
+    if (!seen.has(k)) { seen.add(k); out.push(j); }
+  }
+  return out;
+}
+
+function fresherFeed(jobs) {
+  return dedupe(jobs).filter(isFresher).map(j => ({...j, city: normalize(j.city)}));
+}
+
+function render() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const city = document.getElementById('city').value;
+  let jobs = ALL;
+  if (city) jobs = jobs.filter(j => j.city === city);
+  if (q) jobs = jobs.filter(j => j.title.toLowerCase().includes(q));
+  jobs = jobs.sort((a, b) => (b.posted_on || '').localeCompare(a.posted_on || ''));
+  document.getElementById('count').textContent = `${jobs.length} job${jobs.length !== 1 ? 's' : ''}`;
+  document.getElementById('list').innerHTML = jobs.map(j => `
+    <div class="card">
+      <h2>${j.title}</h2>
+      <div class="meta">
+        <span>${j.company}</span>
+        <span class="tag">${j.city}</span>
+        <span class="tag">${j.experience}</span>
+        <span>${j.posted_on || ''}</span>
+      </div>
+      <a href="${j.url}" target="_blank" rel="noopener">View →</a>
+    </div>`).join('');
+  document.getElementById('empty').style.display = jobs.length ? 'none' : 'block';
+}
+
+fetch('data/jobs.json')
+  .then(r => r.json())
+  .then(data => {
+    ALL = fresherFeed(data);
+    const cities = [...new Set(ALL.map(j => j.city))].sort();
+    const sel = document.getElementById('city');
+    cities.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; sel.appendChild(o); });
+    render();
+  });
+</script>
+</body>
+</html>
