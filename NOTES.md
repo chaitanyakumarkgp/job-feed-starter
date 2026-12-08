@@ -13,3 +13,7 @@
 
 ## What was thrown away
 - Nothing removed; all original function names kept intact for hidden tests.
+
+## Live URLs
+- Frontend: https://chaitanyakumarkgp.github.io/job-feed-starter/
+- Backend API: https://job-feed-starter-3m0n.onrender.com/jobs
