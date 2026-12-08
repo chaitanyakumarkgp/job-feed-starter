@@ -37,7 +37,7 @@ let ALL = [];
 function normalize(city) {
   const aliases = {bangalore:"Bengaluru", gurgaon:"Gurugram", delhi:"New Delhi", "navi mumbai":"Mumbai"};
   const c = city.trim();
-  return aliases[c.toLowerCase()] || c.replace(/\b\w/g, l => l.toUpperCase());
+  return aliases[c.toLowerCase()] || c.toLowerCase().replace(/\b\w/g, l => l.toUpperCase());
 }
 
 function minYears(exp) {
